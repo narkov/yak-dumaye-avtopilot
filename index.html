@@ -1,0 +1,943 @@
+<title>Як думає автопілот — інтерактивний тренажер</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0C1218; --surface:#141C25; --surface2:#1B2530; --line:#263241;
+    --ink:#E8EDF2; --muted:#8A98A8; --faint:#5A6878;
+    --accent:#FFB454;
+    --s-amber:#C87718; --s-cyan:#2E9BC7; --s-red:#F2545B; --s-green:#3EA95A; --s-violet:#8E63F0;
+    --amber-bright:#FFB454; --cyan-bright:#53C7EC; --red-bright:#FF7B81; --green-bright:#5CD97C; --violet-bright:#B39AFF;
+    --mono:"SF Mono","Cascadia Code","JetBrains Mono","Fira Code",Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  html{background:var(--bg);}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(255,180,84,.25);}
+  a{color:var(--amber-bright); text-decoration-color:rgba(255,180,84,.4);}
+  a:hover{text-decoration-color:var(--amber-bright);}
+  .wrap{max-width:1060px; margin:0 auto; padding:0 20px;}
+
+  /* ---------- hero ---------- */
+  header.hero{padding:72px 0 40px; border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(1200px 500px at 70% -10%, rgba(46,155,199,.08), transparent 60%),
+      radial-gradient(900px 400px at 10% 0%, rgba(200,119,24,.07), transparent 60%);}
+  .eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 18px; display:flex; align-items:center; gap:10px;}
+  .eyebrow::before{content:""; width:26px; height:1px; background:var(--accent); display:inline-block;}
+  h1{font-family:var(--mono); font-weight:700; font-size:clamp(30px,5.4vw,54px); line-height:1.12;
+    margin:0 0 20px; letter-spacing:-.01em; text-wrap:balance; text-transform:uppercase;}
+  h1 .dim{color:var(--muted);}
+  .lead{max-width:62ch; color:var(--muted); font-size:17.5px; margin:0 0 14px;}
+  .lead strong{color:var(--ink); font-weight:600;}
+  .heroquote{border-left:2px solid var(--s-amber); padding:6px 0 6px 18px; margin:26px 0 0; max-width:62ch;}
+  .heroquote p{margin:0; font-size:16.5px; color:var(--ink); font-style:italic;}
+  .heroquote cite{display:block; margin-top:8px; font-style:normal; font-family:var(--mono);
+    font-size:12px; color:var(--muted); letter-spacing:.06em;}
+  nav.toc{display:flex; flex-wrap:wrap; gap:10px; margin-top:34px;}
+  nav.toc a{font-family:var(--mono); font-size:12.5px; letter-spacing:.04em; color:var(--ink);
+    text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:7px 14px;
+    background:var(--surface); transition:border-color .15s,color .15s;}
+  nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent); color:var(--accent);}
+  nav.toc a b{color:var(--accent); font-weight:600; margin-right:6px;}
+
+  /* ---------- panels ---------- */
+  section.module{border-bottom:1px solid var(--line); padding:56px 0 64px;}
+  .modhead{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:6px;}
+  .modnum{font-family:var(--mono); font-size:12px; color:var(--accent); letter-spacing:.16em;
+    border:1px solid rgba(255,180,84,.35); border-radius:3px; padding:3px 8px; white-space:nowrap;}
+  h2{font-family:var(--mono); font-size:clamp(21px,3vw,28px); margin:0; letter-spacing:.01em; text-wrap:balance;}
+  .modsub{color:var(--muted); max-width:68ch; margin:12px 0 28px;}
+  .modsub em{color:var(--ink); font-style:italic;}
+
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden;}
+  .panel + .panel{margin-top:22px;}
+  .panelbar{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:10px 16px; border-bottom:1px solid var(--line); background:var(--surface2);}
+  .panelbar .ptitle{font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);}
+  .panelbody{padding:18px;}
+
+  canvas{display:block; width:100%;}
+
+  /* controls */
+  .controls{display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center;}
+  .ctl{display:flex; flex-direction:column; gap:5px; min-width:150px; flex:1 1 150px; max-width:230px;}
+  .ctl label{font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
+    display:flex; justify-content:space-between; gap:8px;}
+  .ctl label output{color:var(--ink); font-variant-numeric:tabular-nums;}
+  input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; cursor:pointer; margin:0;}
+  input[type=range]::-webkit-slider-runnable-track{height:4px; border-radius:2px; background:var(--line);}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--bg); margin-top:-6px;}
+  input[type=range]::-moz-range-track{height:4px; border-radius:2px; background:var(--line);}
+  input[type=range]::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--accent); border:2px solid var(--bg);}
+  input[type=range]:focus-visible{outline:2px solid var(--accent); outline-offset:4px; border-radius:4px;}
+
+  button{font-family:var(--mono); font-size:12.5px; letter-spacing:.05em; color:var(--ink);
+    background:var(--surface2); border:1px solid var(--line); border-radius:6px; padding:8px 14px; cursor:pointer;
+    transition:border-color .15s,color .15s,background .15s;}
+  button:hover{border-color:var(--accent); color:var(--accent);}
+  button:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  button.on{border-color:var(--accent); color:var(--accent); background:rgba(255,180,84,.08);}
+  button.danger:hover{border-color:var(--s-red); color:var(--red-bright);}
+  .btnrow{display:flex; flex-wrap:wrap; gap:10px;}
+
+  /* legend + chips */
+  .legend{display:flex; flex-wrap:wrap; gap:8px 18px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .legend .li{display:flex; align-items:center; gap:7px; white-space:nowrap;}
+  .swatch{width:14px; height:3px; border-radius:2px; display:inline-block;}
+  .swatch.dashed{background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 6px); height:2px;}
+  .legend .val{color:var(--ink); font-variant-numeric:tabular-nums; min-width:5.5ch; text-align:right; display:inline-block;}
+
+  .chip{display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px;
+    border:1px solid var(--line); border-radius:6px; padding:5px 10px; color:var(--muted); background:var(--surface2);}
+  .chip.warn{border-color:rgba(242,84,91,.5); color:var(--red-bright);}
+  .chip.good{border-color:rgba(62,169,90,.5); color:var(--green-bright);}
+  .chip .dot{width:7px; height:7px; border-radius:50%; background:currentColor;}
+
+  /* module 1 layout */
+  .m1grid{display:grid; grid-template-columns:minmax(230px,300px) 1fr; gap:18px;}
+  @media (max-width:760px){.m1grid{grid-template-columns:1fr;}}
+  .stickwrap{display:flex; flex-direction:column; gap:12px; align-items:center;}
+  .stickpad{position:relative; width:200px; height:200px; border:1px solid var(--line); border-radius:12px;
+    background:
+      linear-gradient(var(--line) 0 0) center/100% 1px no-repeat,
+      linear-gradient(var(--line) 0 0) center/1px 100% no-repeat,
+      radial-gradient(circle at center, rgba(46,155,199,.06), transparent 70%), var(--surface2);
+    touch-action:none; cursor:grab;}
+  .stickpad:active{cursor:grabbing;}
+  .knob{position:absolute; width:34px; height:34px; border-radius:50%; background:var(--accent);
+    border:3px solid var(--bg); box-shadow:0 0 0 1px rgba(255,180,84,.5), 0 4px 14px rgba(0,0,0,.5);
+    left:50%; top:50%; transform:translate(-50%,-50%); pointer-events:none;}
+  .stickhint{font-family:var(--mono); font-size:11px; color:var(--faint); letter-spacing:.06em; text-align:center;}
+
+  .chain{display:grid; grid-template-columns:repeat(5,1fr); gap:0; margin-top:18px; overflow-x:auto;}
+  .stage{position:relative; border:1px solid var(--line); background:var(--surface2); padding:10px 12px 12px; min-width:118px;}
+  .stage:not(:first-child){border-left:none;}
+  .stage:first-child{border-radius:8px 0 0 8px;}
+  .stage:last-child{border-radius:0 8px 8px 0;}
+  .stage::after{content:"▸"; position:absolute; right:-7px; top:50%; transform:translateY(-50%);
+    color:var(--faint); font-size:12px; z-index:2;}
+  .stage:last-child::after{content:none;}
+  .stage .sname{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);}
+  .stage .sval{font-family:var(--mono); font-size:17px; font-variant-numeric:tabular-nums; margin-top:4px;}
+  .stage .sunit{font-size:11px; color:var(--faint);}
+  .stage.hl-amber .sval{color:var(--amber-bright);} .stage.hl-cyan .sval{color:var(--cyan-bright);}
+  .stage.hl-red .sval{color:var(--red-bright);} .stage.hl-green .sval{color:var(--green-bright);}
+  .stage.hl-violet .sval{color:var(--violet-bright);}
+
+  .motors{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px;}
+  .motor{border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:10px;}
+  .motor .mname{font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:.08em; display:flex; justify-content:space-between;}
+  .motor .mname output{color:var(--ink); font-variant-numeric:tabular-nums;}
+  .mbar{height:8px; border-radius:4px; background:var(--line); margin-top:8px; overflow:hidden;}
+  .mbar i{display:block; height:100%; width:45%; background:var(--s-cyan); border-radius:4px;}
+
+  .gloss{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:26px;}
+  .term{border:1px solid var(--line); border-radius:8px; padding:14px 16px; background:var(--surface);}
+  .term h4{margin:0 0 6px; font-family:var(--mono); font-size:13px; letter-spacing:.06em;}
+  .term p{margin:0; font-size:14px; color:var(--muted);}
+  .term.t-amber h4{color:var(--amber-bright);} .term.t-cyan h4{color:var(--cyan-bright);}
+  .term.t-red h4{color:var(--red-bright);} .term.t-green h4{color:var(--green-bright);}
+
+  /* metrics */
+  .metrics{display:flex; flex-wrap:wrap; gap:12px;}
+  .metric{border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:10px 16px; min-width:130px;}
+  .metric .mk{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);}
+  .metric .mv{font-family:var(--mono); font-size:21px; font-variant-numeric:tabular-nums; margin-top:2px;}
+  .metric .mv small{font-size:12px; color:var(--faint);}
+  .metric.bad .mv{color:var(--red-bright);} .metric.ok .mv{color:var(--green-bright);} .metric.warn .mv{color:var(--amber-bright);}
+
+  .note{border:1px solid var(--line); border-left:2px solid var(--s-amber); border-radius:6px;
+    background:var(--surface); padding:12px 16px; color:var(--muted); font-size:14.5px; margin-top:18px;}
+  .note b{color:var(--ink);}
+
+  /* tooltip */
+  .tipbox{position:absolute; pointer-events:none; background:#0A0F14; border:1px solid var(--line);
+    border-radius:6px; padding:8px 10px; font-family:var(--mono); font-size:11.5px; line-height:1.6;
+    color:var(--muted); white-space:nowrap; z-index:5; display:none;}
+  .tipbox b{color:var(--ink); font-weight:600;}
+  .plotwrap{position:relative;}
+
+  /* quiz */
+  .quiz{display:flex; flex-direction:column; gap:20px;}
+  .q{border:1px solid var(--line); border-radius:8px; background:var(--surface); padding:16px 18px;}
+  .q h4{margin:0 0 12px; font-size:15.5px;}
+  .q h4 .qn{font-family:var(--mono); color:var(--accent); font-size:12px; margin-right:8px;}
+  .opts{display:flex; flex-direction:column; gap:8px;}
+  .opts label{display:flex; gap:10px; align-items:flex-start; font-size:14.5px; color:var(--muted);
+    border:1px solid var(--line); border-radius:6px; padding:9px 12px; cursor:pointer; transition:border-color .12s,color .12s;}
+  .opts label:hover{border-color:var(--faint);}
+  .opts input{accent-color:var(--accent); margin-top:3px; flex:none;}
+  .opts label:has(input:checked){border-color:var(--accent); color:var(--ink); background:rgba(255,180,84,.05);}
+  .verdict{display:none; border:1px solid rgba(255,180,84,.4); border-radius:10px; overflow:hidden;}
+  .verdict.show{display:block;}
+  .vhead{background:var(--surface2); padding:16px 20px; border-bottom:1px solid var(--line);}
+  .vhead .vfw{font-family:var(--mono); font-size:26px; color:var(--accent); letter-spacing:.02em;}
+  .vhead .vrole{color:var(--muted); font-size:14px; margin-top:2px;}
+  .vbody{padding:18px 20px;}
+  .vquote{font-style:italic; color:var(--ink); margin:0 0 14px; border-left:2px solid var(--s-amber); padding-left:14px;}
+  .vwhy{color:var(--muted); font-size:15px; margin:0 0 18px;}
+  .scorebars{display:flex; flex-direction:column; gap:8px; max-width:480px;}
+  .sb{display:grid; grid-template-columns:88px 1fr 40px; gap:10px; align-items:center;
+    font-family:var(--mono); font-size:12.5px;}
+  .sb .sbtrack{height:8px; background:var(--line); border-radius:4px; overflow:hidden;}
+  .sb .sbtrack i{display:block; height:100%; border-radius:4px; background:var(--s-cyan);}
+  .sb.win .sbtrack i{background:var(--s-amber);}
+  .sb .sbv{text-align:right; color:var(--muted); font-variant-numeric:tabular-nums;}
+
+  table.cmp{border-collapse:collapse; width:100%; font-size:13.5px; min-width:720px;}
+  table.cmp th,table.cmp td{border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top;}
+  table.cmp th{font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--muted); background:var(--surface2); font-weight:600;}
+  table.cmp td:first-child{font-family:var(--mono); font-size:12px; color:var(--muted); white-space:nowrap;}
+  table.cmp td b{color:var(--accent); font-weight:600;}
+  .tscroll{overflow-x:auto; border-radius:8px; border:1px solid var(--line);}
+  .tscroll table.cmp{min-width:760px; border:none;}
+
+  footer{padding:52px 0 72px; color:var(--muted); font-size:14.5px;}
+  footer .credit{max-width:68ch;}
+  footer .fine{margin-top:18px; font-size:12.5px; color:var(--faint); font-family:var(--mono); letter-spacing:.03em;}
+
+  @media (prefers-reduced-motion:reduce){ .knob{transition:none;} }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Інтерактивний тренажер · за мотивами вебінару Beetroot Academy</p>
+    <h1>Як думає автопілот<br><span class="dim">— від стіка до пропелера</span></h1>
+    <p class="lead">Подивився вебінар <strong>«Прошивки для дронів: як влаштований автопілот»</strong> — і зловив себе на тому, що найважливіші речі там прозвучали словами, а руками їх помацати ніде. Тож я зібрав цю сторінку: <strong>чотири живі симуляції</strong>, які показують те, що на слайдах не рухається — контур керування, PID, злиття сенсорів і логіку вибору прошивки.</p>
+    <p class="lead">Усе рахується прямо у вашому браузері. Крутіть, ламайте, дивіться на графіки — так, як спікер читає Blackbox.</p>
+    <blockquote class="heroquote">
+      <p>«Всі кажуть, що це війна технологій, війна дронів… Особиста моя думка — ні. Це суто конфігурація — і потрібно розуміти, яку задачу тобі треба виконати.»</p>
+      <cite>— Владислав «КАНАН» Гончаров, спікер вебінару</cite>
+    </blockquote>
+    <nav class="toc" aria-label="Модулі">
+      <a href="#m1"><b>01</b>Сигнальний ланцюг</a>
+      <a href="#m2"><b>02</b>PID-полігон</a>
+      <a href="#m3"><b>03</b>Сенсори брешуть</a>
+      <a href="#m4"><b>04</b>Вибір прошивки</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ MODULE 1 ============ -->
+<section class="module" id="m1">
+  <div class="wrap">
+    <div class="modhead"><span class="modnum">МОДУЛЬ 01</span><h2>Від стіка до пропелера</h2></div>
+    <p class="modsub">На вебінарі аудиторія <em>двічі</em> перепитувала: що таке PID sum і як він пов'язаний з похибкою? Ось увесь ланцюг наживо. Тягніть стік — і дивіться, як команда тече крізь каскад: <em>RC command → setpoint → error → PID sum → мікшер → чотири мотори</em>.</p>
+
+    <div class="panel">
+      <div class="panelbar">
+        <span class="ptitle">Пульт → польотний контролер → мотори</span>
+        <span class="legend">
+          <span class="li"><i class="swatch" style="background:var(--s-amber)"></i>setpoint</span>
+          <span class="li"><i class="swatch" style="background:var(--s-cyan)"></i>факт (гіро)</span>
+        </span>
+      </div>
+      <div class="panelbody">
+        <div class="m1grid">
+          <div class="stickwrap">
+            <div class="stickpad" id="stickpad" aria-label="Віртуальний стік: тягніть, щоб задати крен і тангаж">
+              <div class="knob" id="knob"></div>
+            </div>
+            <p class="stickhint">тягніть стік · подвійний клік = центр<br>горизонталь — крен (roll), вертикаль — тангаж (pitch)</p>
+            <div class="btnrow">
+              <button id="m1punch" type="button">Різка команда</button>
+              <button id="m1center" type="button">У центр</button>
+            </div>
+          </div>
+          <div>
+            <canvas id="quadcv" height="260" aria-label="3D-модель квадрокоптера, що нахиляється за стіком"></canvas>
+            <div class="chain" id="chain" aria-label="Каскад сигналу">
+              <div class="stage hl-amber"><div class="sname">RC command</div><div class="sval" id="v-rc">1500</div><div class="sunit">мкс, із приймача</div></div>
+              <div class="stage hl-amber"><div class="sname">Setpoint</div><div class="sval" id="v-sp">0.0°</div><div class="sunit">куди просиш</div></div>
+              <div class="stage hl-red"><div class="sname">Error</div><div class="sval" id="v-err">0.0°</div><div class="sunit">похибка невиконання</div></div>
+              <div class="stage hl-violet"><div class="sname">PID sum</div><div class="sval" id="v-pid">0%</div><div class="sunit">те, що йде на ESC</div></div>
+              <div class="stage hl-cyan"><div class="sname">Факт</div><div class="sval" id="v-act">0.0°</div><div class="sunit">що бачить гіроскоп</div></div>
+            </div>
+            <div class="motors" aria-label="Виходи на мотори">
+              <div class="motor"><div class="mname"><span>M1 · зад-право</span><output id="mo1">45%</output></div><div class="mbar"><i id="mb1"></i></div></div>
+              <div class="motor"><div class="mname"><span>M2 · перед-право</span><output id="mo2">45%</output></div><div class="mbar"><i id="mb2"></i></div></div>
+              <div class="motor"><div class="mname"><span>M3 · зад-ліво</span><output id="mo3">45%</output></div><div class="mbar"><i id="mb3"></i></div></div>
+              <div class="motor"><div class="mname"><span>M4 · перед-ліво</span><output id="mo4">45%</output></div><div class="mbar"><i id="mb4"></i></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelbar"><span class="ptitle">Міні-Blackbox: тангаж — setpoint проти факту</span></div>
+      <div class="panelbody"><canvas id="m1scope" height="130" aria-label="Графік: setpoint проти фактичного кута"></canvas></div>
+    </div>
+
+    <div class="gloss">
+      <div class="term t-amber"><h4>RC command</h4><p>Те, що прийшло з пульта на приймач. Сирі мікросекунди каналу, ще без жодної думки автопілота.</p></div>
+      <div class="term t-amber"><h4>Setpoint</h4><p>«Точка, до якої він має прийти» — команда, перекладена на мову контролера: бажаний кут або кутова швидкість.</p></div>
+      <div class="term t-red"><h4>Error</h4><p>Похибка невиконання: різниця між тим, що ти просиш, і тим, що є. Саме її «їсть» PID-контролер.</p></div>
+      <div class="term t-green"><h4>PID sum</h4><p>Фінальне значення після P+I+D — «те, що вже йде на ESC і на двигуни». Мікшер розкладає його на чотири мотори.</p></div>
+    </div>
+
+    <div class="note"><b>Що тут відбувається:</b> це каскад. Зовнішній контур (кут) рахує, з якою швидкістю треба обертатись; внутрішній (rate loop) змушує гіроскоп цю швидкість показати; мікшер перетворює один PID sum по кожній осі на різницю тяги чотирьох моторів. На вебінарі ця ієрархія прозвучала одним реченням — тут її можна посмикати руками.</div>
+  </div>
+</section>
+
+<!-- ============ MODULE 2 ============ -->
+<section class="module" id="m2">
+  <div class="wrap">
+    <div class="modhead"><span class="modnum">МОДУЛЬ 02</span><h2>PID-полігон: прийти до одиниці</h2></div>
+    <p class="modsub">«Під контролер не лізь, це важко» — головний міф, який спікер розбирав живими логами. У PID Toolbox мета тюнінгу — щоб step response <em>прийшов до одиниці</em>: без «дзвону» і без млявості. Ось той самий графік, тільки повзунки — ваші.</p>
+
+    <div class="panel">
+      <div class="panelbar">
+        <span class="ptitle">Step response · setpoint = 1.0</span>
+        <span class="legend">
+          <span class="li"><i class="swatch" style="background:var(--s-amber)"></i>setpoint</span>
+          <span class="li"><i class="swatch" style="background:var(--s-cyan)"></i>відповідь дрона</span>
+          <span class="li"><i class="swatch" style="background:var(--s-violet)"></i>вихід PID (·0.1)</span>
+        </span>
+      </div>
+      <div class="panelbody">
+        <div class="plotwrap">
+          <canvas id="pidcv" height="300" aria-label="Графік step response PID-контролера"></canvas>
+          <div class="tipbox" id="pidtip"></div>
+        </div>
+        <div class="controls" style="margin-top:18px">
+          <div class="ctl"><label>P — реакція <output id="oP">9.0</output></label><input type="range" id="rP" min="0.5" max="40" step="0.5" value="9"></div>
+          <div class="ctl"><label>I — пам'ять <output id="oI">3.0</output></label><input type="range" id="rI" min="0" max="12" step="0.5" value="3"></div>
+          <div class="ctl"><label>D — гальмо <output id="oD">4.0</output></label><input type="range" id="rD" min="0" max="30" step="0.5" value="4"></div>
+          <div class="ctl"><label>Шум гіроскопа <output id="oN">низький</output></label><input type="range" id="rN" min="0" max="10" step="1" value="1"></div>
+        </div>
+        <div class="btnrow" style="margin-top:16px">
+          <button data-preset="slug" type="button">Мляво</button>
+          <button data-preset="ideal" type="button" class="on">Ідеал</button>
+          <button data-preset="ring" type="button">Дзвенить</button>
+          <button data-preset="dheat" type="button" class="danger">D-перегрів</button>
+          <button id="windbtn" type="button">+ Порив вітру на 2-й секунді</button>
+        </div>
+        <div class="metrics" style="margin-top:18px">
+          <div class="metric" id="met-ov"><div class="mk">Перерегулювання</div><div class="mv" id="mv-ov">4.1<small> %</small></div></div>
+          <div class="metric" id="met-st"><div class="mk">Час встановлення</div><div class="mv" id="mv-st">0.62<small> с</small></div></div>
+          <div class="metric" id="met-ht"><div class="mk">Нагрів моторів (D×шум)</div><div class="mv" id="mv-ht">3<small> %</small></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note"><b>Спробуйте:</b> викрутіть P на максимум — побачите «дзвін», який у Blackbox виглядає як осциляції гіроскопа. Скиньте I і додайте вітер — дрон «не доїде» до одиниці, бо нікому пам'ятати про постійну силу. А тепер преcет «D-перегрів» — це ті самі <b>мілісекундні стрибки моторів на 10–15%</b>, які спікер ловив у лозі: D посилює шум, мотори гріються, батарея тане.</div>
+  </div>
+</section>
+
+<!-- ============ MODULE 3 ============ -->
+<section class="module" id="m3">
+  <div class="wrap">
+    <div class="modhead"><span class="modnum">МОДУЛЬ 03</span><h2>Сенсори брешуть. Фьюжн рятує</h2></div>
+    <p class="modsub">«Фільтр Калмана — це як дитина, яку ти годуєш. Якщо їжі не вистачає або щось бреше — він втрачає здатність працювати». Ось чому автопілот не вірить жодному сенсору окремо: гіроскоп повільно <em>дрейфує</em>, акселерометр <em>труситься</em>. Разом — тримають горизонт.</p>
+
+    <div class="panel">
+      <div class="panelbar">
+        <span class="ptitle">Оцінка кута крену · живий потік</span>
+        <span class="legend" id="m3legend">
+          <span class="li"><i class="swatch dashed"></i>істина</span>
+          <span class="li"><i class="swatch" style="background:var(--s-violet)"></i>лише гіро <span class="val" id="e-gyro">0.0°</span></span>
+          <span class="li"><i class="swatch" style="background:var(--s-cyan)"></i>лише аксель <span class="val" id="e-acc">0.0°</span></span>
+          <span class="li"><i class="swatch" style="background:var(--s-green)"></i>фьюжн <span class="val" id="e-fus">0.0°</span></span>
+        </span>
+      </div>
+      <div class="panelbody">
+        <canvas id="fusecv" height="280" aria-label="Живий графік: істинний кут, оцінка гіроскопа, акселерометра і злита оцінка"></canvas>
+        <div class="controls" style="margin-top:18px">
+          <div class="ctl"><label>Дрейф гіроскопа <output id="oDrift">3°/с</output></label><input type="range" id="rDrift" min="0" max="12" step="1" value="3"></div>
+          <div class="ctl"><label>Довіра до гіро (α) <output id="oAlpha">0.98</output></label><input type="range" id="rAlpha" min="0.50" max="1.00" step="0.01" value="0.98"></div>
+        </div>
+        <div class="btnrow" style="margin-top:16px">
+          <button id="vibebtn" type="button">Вібрація рами</button>
+          <button id="manbtn" type="button">Різкий маневр</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelbar">
+        <span class="ptitle">EKF-сторож: «Ми літали тут — і за секунду опинилися в Перу»</span>
+        <span class="legend">
+          <span class="li"><i class="swatch dashed"></i>справжній шлях</span>
+          <span class="li"><i class="swatch" style="background:var(--s-amber); height:8px; width:8px; border-radius:50%"></i>GPS</span>
+          <span class="li"><i class="swatch" style="background:var(--s-green)"></i>оцінка EKF</span>
+        </span>
+      </div>
+      <div class="panelbody">
+        <canvas id="ekfcv" height="220" aria-label="Графік позиції: GPS-виміри, спуф і реакція EKF"></canvas>
+        <div class="btnrow" style="margin-top:16px">
+          <button id="spoofbtn" type="button" class="danger">Спуф GPS: «ти в Перу»</button>
+          <button id="gatebtn" type="button" class="on">Сторож увімкнено</button>
+          <span class="chip" id="ekfstatus"><span class="dot"></span><span id="ekfmsg">EKF: усі джерела здорові</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="note"><b>Що показує сторож:</b> EKF знає фізику. «Подолати 10 000 км за секунду неможливо» — тому стрибок GPS він відкидає і тимчасово летить на інерціалці. Вимкніть сторожа — і оцінка слухняно поповзе «в Перу». Саме так РЕБ зводить борти, у яких немає обмежень у налаштуваннях. І так само каскадно: вібрація по осі Z → EKF думає, що падає → газ на 100% → <b>Potential thrust loss</b>.</div>
+  </div>
+</section>
+
+<!-- ============ MODULE 4 ============ -->
+<section class="module" id="m4">
+  <div class="wrap">
+    <div class="modhead"><span class="modnum">МОДУЛЬ 04</span><h2>Betaflight · ArduPilot · PX4 · INAV — хто твій?</h2></div>
+    <p class="modsub">«Усі ці платформи за принципом однакові, але сфокусовані на різні задачі». Вибір прошивки — функція задачі, а не рейтингу. Шість запитань — і вердикт у логіці вебінару.</p>
+
+    <div class="quiz" id="quiz">
+      <div class="q"><h4><span class="qn">Q1</span>Що за апарат?</h4>
+        <div class="opts">
+          <label><input type="radio" name="q1" value="bf:3,inav:1"> 5–7" квад: FPV, камікадзе, «те, що на руках»</label>
+          <label><input type="radio" name="q1" value="ap:3,px4:1"> Великий мультиротор: бомбер, логіст, 10+ кг корисного</label>
+          <label><input type="radio" name="q1" value="inav:3,ap:2"> Літак-крило: далеко, довго, дешево</label>
+          <label><input type="radio" name="q1" value="px4:3,ap:1"> Нестандарт: VTOL, ровер, човен, «марсохід»</label>
+        </div>
+      </div>
+      <div class="q"><h4><span class="qn">Q2</span>Хто керує польотом?</h4>
+        <div class="opts">
+          <label><input type="radio" name="q2" value="bf:3"> Пілот руками, акро — автопілот хай не заважає</label>
+          <label><input type="radio" name="q2" value="ap:3,inav:1"> Місії за точками: злетів сам, сів сам</label>
+          <label><input type="radio" name="q2" value="px4:3"> Компаньйон-комп'ютер, ШІ, машинний зір</label>
+        </div>
+      </div>
+      <div class="q"><h4><span class="qn">Q3</span>Яке залізо в руках?</h4>
+        <div class="opts">
+          <label><input type="radio" name="q3" value="bf:2,inav:2"> F405/F722 за $30–60 — SpeedyBee, звичайний польотник</label>
+          <label><input type="radio" name="q3" value="ap:3,inav:1"> H743 і серйозніше — але без фанатизму</label>
+          <label><input type="radio" name="q3" value="px4:3,ap:1"> Cube/Pixhawk-екосистема: IMU з підігрівом, Ethernet, «по-багатому»</label>
+        </div>
+      </div>
+      <div class="q"><h4><span class="qn">Q4</span>ROS, симуляції, MAVLink-стек?</h4>
+        <div class="opts">
+          <label><input type="radio" name="q4" value="px4:3"> Так, це основа проєкту</label>
+          <label><input type="radio" name="q4" value="ap:2,px4:1"> Може знадобитись колись</label>
+          <label><input type="radio" name="q4" value="bf:2,inav:1"> Ні, мені літати, а не інтегрувати</label>
+        </div>
+      </div>
+      <div class="q"><h4><span class="qn">Q5</span>Скільки готові копати документацію?</h4>
+        <div class="opts">
+          <label><input type="radio" name="q5" value="bf:2,inav:2"> Конфігуратор, слайдери — і полетіли</label>
+          <label><input type="radio" name="q5" value="ap:3"> Готовий жити у full parameter list (їх там ~1586)</label>
+          <label><input type="radio" name="q5" value="px4:2,ap:2"> Хочу компілювати своє і писати скрипти</label>
+        </div>
+      </div>
+      <div class="q"><h4><span class="qn">Q6</span>Навігація в умовах РЕБ?</h4>
+        <div class="opts">
+          <label><input type="radio" name="q6" value="bf:2"> Не критично — лечу руками по відео</label>
+          <label><input type="radio" name="q6" value="ap:2,inav:1"> Потрібні місії з резервуванням джерел</label>
+          <label><input type="radio" name="q6" value="px4:2,ap:2"> Потрібна інерціалка і дубльована периферія</label>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button id="verdictbtn" type="button">Показати вердикт</button>
+        <button id="quizreset" type="button">Скинути</button>
+        <span class="chip" id="quizhint" style="display:none"><span class="dot"></span>Дайте відповідь на всі шість запитань</span>
+      </div>
+
+      <div class="verdict" id="verdict" aria-live="polite">
+        <div class="vhead"><div class="vfw" id="vfw">ArduPilot</div><div class="vrole" id="vrole"></div></div>
+        <div class="vbody">
+          <p class="vquote" id="vquote"></p>
+          <p class="vwhy" id="vwhy"></p>
+          <div class="scorebars" id="scorebars"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:26px">
+      <div class="panelbar"><span class="ptitle">Шпаргалка з вебінару</span></div>
+      <div class="panelbody">
+        <div class="tscroll">
+        <table class="cmp">
+          <thead><tr><th>Критерій</th><th>Betaflight</th><th>ArduPilot</th><th>PX4</th><th>INAV</th></tr></thead>
+          <tbody>
+            <tr><td>Ніша</td><td><b>Мануальний FPV</b>: 5–7", акро, камікадзе</td><td><b>Автономні місії</b> на будь-якому залізі</td><td><b>R&amp;D і нестандарт</b>: «марсохід, ракету — можна»</td><td><b>Літачки</b> й прості місії бюджетно</td></tr>
+            <tr><td>Родовід</td><td>Гілка CleanFlight, «пішла у квади»</td><td>«Старий дід, якому код писали 10 літ»</td><td>«Молодий хлопак на крутих системах»</td><td>Друга гілка CleanFlight, «задроти в літачках»</td></tr>
+            <tr><td>EKF / естимація</td><td>Немає EKF — інші фільтри, все під руки пілота</td><td>EKF3, ~1586 параметрів, усе доступно</td><td>Естиматор працює з периферією «як з агентами», дублювання</td><td>Спрощена навігація, свій PID і фільтри</td></tr>
+            <tr><td>Залізо</td><td>F405/F722/H743, дешеве й масове</td><td>Від $30 до Cube — всеїдний</td><td>Cube/Pixhawk-клас, IMU з підігрівом</td><td>Ті самі дешеві польотники</td></tr>
+            <tr><td>Тюнінг PID</td><td>Слайдери «під фрістайл» — переналаштовуй під задачу</td><td>QuickTune (Lua) — «мана небесна», ~3 хв</td><td>Задається геометрія апарата, чесний CG</td><td>Логічний редактор, місії без коду</td></tr>
+            <tr><td>Компаньйони/ROS</td><td>—</td><td>«Не дуже хоче дружити» — можливо, але складніше</td><td>Найкраща інтеграція: ROS/ROS2, MAVLink усюди</td><td>—</td></tr>
+            <tr><td>Інструменти аналізу</td><td>Blackbox Explorer, PID Toolbox — еталон</td><td>Mission Planner (Vibe, MAGFit), QGC beta</td><td>Flight Review, ULog</td><td>Свій конфігуратор</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="credit">Ця сторінка — фан-проєкт після вебінару <a href="https://www.youtube.com/live/-LTthoD__Tc" rel="noopener">«Прошивки для дронів: як влаштований автопілот»</a> від <a href="https://beetroot.academy" rel="noopener">Beetroot Academy</a>. Спікер — Владислав «КАНАН» Гончаров, викладач курсу Drones Firmware. Усі цитати — з ефіру; всі симуляції — мої, спрощені та навчальні.</p>
+    <p class="fine">СИМУЛЯЦІЇ НЕ ПРИЗНАЧЕНІ ДЛЯ ТЮНІНГУ РЕАЛЬНИХ БОРТІВ. ЧИТАЙТЕ ДОКУМЕНТАЦІЮ — «ПО-ПОГАНОМУ ВІН ТОБІ НЕ СКАЖЕ».</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const C = {
+  amber:"#C87718", cyan:"#2E9BC7", red:"#F2545B", green:"#3EA95A", violet:"#8E63F0",
+  amberB:"#FFB454", cyanB:"#53C7EC", redB:"#FF7B81", greenB:"#5CD97C", violetB:"#B39AFF",
+  grid:"#1D2833", axis:"#263241", muted:"#8A98A8", faint:"#5A6878", ink:"#E8EDF2"
+};
+
+/* ---------- canvas helpers ---------- */
+function fitCanvas(cv){
+  const dpr = Math.min(devicePixelRatio||1, 2);
+  const w = cv.clientWidth, h = parseInt(cv.getAttribute("height"),10);
+  cv.style.height = h+"px";
+  if(cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){
+    cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+  }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx, w, h};
+}
+function drawGrid(ctx,x0,y0,w,h,nx,ny){
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+  for(let i=0;i<=nx;i++){ const x = x0 + w*i/nx; ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); }
+  for(let i=0;i<=ny;i++){ const y = y0 + h*i/ny; ctx.moveTo(x0,y); ctx.lineTo(x0+w,y); }
+  ctx.stroke();
+}
+function polyline(ctx, pts, color, width, dash){
+  if(pts.length<2) return;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = width||2; ctx.lineJoin="round"; ctx.lineCap="round";
+  if(dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.stroke(); ctx.restore();
+}
+const MONO_FONT = "11px "+getComputedStyle(document.documentElement).getPropertyValue("--mono");
+function label(ctx, text, x, y, color, align){
+  ctx.save();
+  ctx.font = MONO_FONT;
+  ctx.fillStyle = color||C.muted; ctx.textAlign = align||"left"; ctx.textBaseline="middle";
+  ctx.fillText(text,x,y); ctx.restore();
+}
+
+/* ================= MODULE 1: cascade ================= */
+const m1 = {
+  stick:{x:0,y:0},           // -1..1 (x=roll, y=pitch, up = pitch forward)
+  axes:{
+    roll:{ang:0,rate:0,i:0,sp:0,u:0},
+    pitch:{ang:0,rate:0,i:0,sp:0,u:0}
+  },
+  hover:45, scope:[], t:0
+};
+const stickpad = $("stickpad"), knob = $("knob");
+function setStickFromEvent(e){
+  const r = stickpad.getBoundingClientRect();
+  m1.stick.x = clamp(((e.clientX - r.left)/r.width)*2-1, -1, 1);
+  m1.stick.y = clamp(-((e.clientY - r.top)/r.height)*2+1, -1, 1);
+}
+let dragging=false;
+stickpad.addEventListener("pointerdown", e=>{ dragging=true; stickpad.setPointerCapture(e.pointerId); setStickFromEvent(e); });
+stickpad.addEventListener("pointermove", e=>{ if(dragging) setStickFromEvent(e); });
+stickpad.addEventListener("pointerup", ()=> dragging=false);
+stickpad.addEventListener("dblclick", ()=>{ m1.stick.x=0; m1.stick.y=0; });
+$("m1center").addEventListener("click", ()=>{ m1.stick.x=0; m1.stick.y=0; });
+$("m1punch").addEventListener("click", ()=>{
+  m1.stick.y = m1.stick.y > 0 ? -0.85 : 0.85;
+});
+
+function simAxis(a, stickVal, dt){
+  a.sp = stickVal*40;                      // deg
+  const angErr = a.sp - a.ang;
+  const rateSp = clamp(angErr*5, -260, 260);
+  const rErr = rateSp - a.rate;
+  a.i = clamp(a.i + rErr*dt*0.7, -80, 80);
+  const u = (rErr*1.1 + a.i - a.rate*0.15) / 260;   // normalized torque
+  a.u = clamp(u, -1, 1);
+  a.rate += (a.u*820 - 3.1*a.rate)*dt;
+  a.ang  += a.rate*dt;
+  a.ang = clamp(a.ang, -70, 70);
+  return angErr;
+}
+
+function drawQuad(){
+  const {ctx,w,h} = fitCanvas($("quadcv"));
+  ctx.clearRect(0,0,w,h);
+  const roll = m1.axes.roll.ang*Math.PI/180, pitch = m1.axes.pitch.ang*Math.PI/180;
+  const cx=w/2, cy=h/2+10, S=Math.min(w,h)*0.42;
+  const camTilt = 0.55; // view from above
+  const cosR=Math.cos(roll),sinR=Math.sin(roll),cosP=Math.cos(pitch),sinP=Math.sin(pitch);
+  function proj(x,y,z){ // x right, y forward, z up ; apply roll about y, pitch about x
+    let x1 =  x*cosR + z*sinR, z1 = -x*sinR + z*cosR;
+    let y1 =  y*cosP - z1*sinP, z2 = y*sinP + z1*cosP;
+    const py = -y1*Math.sin(camTilt) - z2*Math.cos(camTilt)*0.9;
+    const px = x1;
+    const depth = 1 + y1*0.15;
+    return [cx + px*S/depth, cy + py*S/depth];
+  }
+  // shadow
+  ctx.save();
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.beginPath();
+  ctx.ellipse(cx + m1.axes.roll.ang*0.6, h-18, S*0.55, 9, 0, 0, Math.PI*2);
+  ctx.fill(); ctx.restore();
+  // arms: X config; front = +y
+  const arms = [[0.75,0.75],[0.75,-0.75],[-0.75,-0.75],[-0.75,0.75]]; // FR, RR, RL, FL
+  const motorIdx = [1,0,2,3]; // maps arm -> motor value index (M2,M1,M3,M4)
+  const mv = m1.motorVals || [45,45,45,45];
+  const c0 = proj(0,0,0);
+  // body
+  arms.forEach(([ax,ay],k)=>{
+    const p = proj(ax,ay,0);
+    ctx.strokeStyle="#33414F"; ctx.lineWidth=5; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(c0[0],c0[1]); ctx.lineTo(p[0],p[1]); ctx.stroke();
+  });
+  // motors + props
+  m1.propPhase = (m1.propPhase||0) + (reduceMotion?0:0.5);
+  arms.forEach(([ax,ay],k)=>{
+    const p = proj(ax,ay,0.05);
+    const val = mv[motorIdx[k]]/100;
+    const rMax = S*0.16;
+    ctx.strokeStyle = "rgba(83,199,236,"+(0.25+val*0.5)+")";
+    ctx.lineWidth=2;
+    const spin = m1.propPhase*(0.5+val*1.5) + k;
+    ctx.beginPath(); ctx.ellipse(p[0],p[1], rMax, rMax*0.32, 0, spin, spin+4.4); ctx.stroke();
+    ctx.fillStyle="#0A0F14"; ctx.strokeStyle="#4A5A6A";
+    ctx.beginPath(); ctx.arc(p[0],p[1],5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  });
+  // nose marker (front)
+  const nose = proj(0,0.95,0.02);
+  ctx.fillStyle=C.amberB;
+  ctx.beginPath(); ctx.arc(nose[0],nose[1],4,0,Math.PI*2); ctx.fill();
+  // hub
+  ctx.fillStyle="#233040"; ctx.strokeStyle="#4A5A6A";
+  ctx.beginPath(); ctx.arc(c0[0],c0[1],9,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  label(ctx,"ніс →", nose[0]+10, nose[1], C.faint);
+  // horizon reference
+  label(ctx, "крен "+m1.axes.roll.ang.toFixed(0)+"°  тангаж "+m1.axes.pitch.ang.toFixed(0)+"°", 10, 14, C.muted);
+}
+
+function drawScope(){
+  const {ctx,w,h} = fitCanvas($("m1scope"));
+  ctx.clearRect(0,0,w,h);
+  drawGrid(ctx,0,6,w,h-12,10,4);
+  const buf = m1.scope, n = buf.length;
+  if(n<2) return;
+  const y = v => h/2 - v/50*(h/2-10);
+  const sp=[],ac=[];
+  for(let i=0;i<n;i++){ const x = w*i/(n-1); sp.push([x,y(buf[i][0])]); ac.push([x,y(buf[i][1])]); }
+  polyline(ctx,sp,C.amber,2);
+  polyline(ctx,ac,C.cyanB,2);
+  label(ctx,"+50°",4,12,C.faint); label(ctx,"-50°",4,h-10,C.faint);
+  label(ctx,"setpoint", w-8, 14, C.amberB, "right");
+  label(ctx,"гіро", w-8, 28, C.cyanB, "right");
+}
+
+function m1frame(dt){
+  simAxis(m1.axes.roll, m1.stick.x, dt);
+  const errP = simAxis(m1.axes.pitch, m1.stick.y, dt);
+  // knob position
+  knob.style.left = (50 + m1.stick.x*44)+"%";
+  knob.style.top  = (50 - m1.stick.y*44)+"%";
+  // mixer (display): M1 RR, M2 FR, M3 RL, M4 FL — pitch fwd lowers front, roll right lowers right
+  const up = m1.axes.pitch.u*22, ur = m1.axes.roll.u*22, h0 = m1.hover;
+  const mv = [
+    clamp(h0+up-ur,5,100),  // M1 rear-right
+    clamp(h0-up-ur,5,100),  // M2 front-right
+    clamp(h0+up+ur,5,100),  // M3 rear-left
+    clamp(h0-up+ur,5,100)   // M4 front-left
+  ];
+  m1.motorVals = mv;
+  // chain readouts
+  $("v-rc").textContent  = Math.round(1500 + m1.stick.y*500);
+  $("v-sp").textContent  = m1.axes.pitch.sp.toFixed(1)+"°";
+  $("v-err").textContent = errP.toFixed(1)+"°";
+  $("v-pid").textContent = (m1.axes.pitch.u*100).toFixed(0)+"%";
+  $("v-act").textContent = m1.axes.pitch.ang.toFixed(1)+"°";
+  for(let i=0;i<4;i++){
+    $("mo"+(i+1)).textContent = mv[i].toFixed(0)+"%";
+    $("mb"+(i+1)).style.width = mv[i]+"%";
+  }
+  m1.scope.push([m1.axes.pitch.sp, m1.axes.pitch.ang]);
+  if(m1.scope.length>360) m1.scope.shift();
+  drawQuad(); drawScope();
+}
+
+/* ================= MODULE 2: PID step response ================= */
+const pid = {P:9,I:3,D:4,noise:1,wind:false, data:null};
+function runPid(){
+  const T=4, dt=0.004, N=Math.round(T/dt);
+  const t=[],sp=[],x=[],u=[];
+  let X=0,V=0,ie=0,prevMeas=0, dFilt=0, heatAcc=0;
+  // deterministic pseudo-noise
+  let seed=42; const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return (seed/4294967296)*2-1; };
+  for(let k=0;k<N;k++){
+    const tk=k*dt, s = tk>=0.5?1:0;
+    const noise = rnd()*pid.noise*0.004;
+    const meas = X + noise;
+    const e = s - meas;
+    ie = clamp(ie + e*dt, -3, 3);
+    const dRaw = -(meas - prevMeas)/dt; prevMeas = meas;
+    dFilt += (dRaw - dFilt)*0.35;                 // 1-pole LPF on D
+    const U = pid.P*e + pid.I*ie + pid.D*dFilt*0.1;
+    const dContrib = pid.D*dFilt*0.1;
+    heatAcc += Math.abs(dContrib - (pid.D*(-(V))*0.1))*dt;   // noise-driven D activity
+    const wind = (pid.wind && tk>=2) ? -3 : 0;
+    const A = (clamp(U,-40,40) + wind - 2*V);
+    V += A*dt; X += V*dt;
+    t.push(tk); sp.push(s); x.push(X); u.push(clamp(U,-40,40));
+  }
+  // metrics
+  let peak=0, settle=0;
+  for(let k=0;k<N;k++){ if(t[k]>0.5 && x[k]>peak) peak=x[k]; if(Math.abs(x[k]-sp[k])>0.05) settle=t[k]; }
+  const ov = Math.max(0,(peak-1)*100);
+  const heat = clamp(Math.round(heatAcc*pid.noise*8),0,100);
+  pid.data = {t,sp,x,u,ov,settle,heat,N,T};
+}
+function drawPid(){
+  const d = pid.data;
+  const {ctx,w,h} = fitCanvas($("pidcv"));
+  ctx.clearRect(0,0,w,h);
+  const padL=34, padR=10, padT=10, padB=22;
+  const pw=w-padL-padR, ph=h-padT-padB;
+  drawGrid(ctx,padL,padT,pw,ph,8,6);
+  const ymin=-0.4, ymax=2.0;
+  const X = tt => padL + pw*tt/d.T;
+  const Y = v => padT + ph*(1-(v-ymin)/(ymax-ymin));
+  // reference line at 1
+  ctx.save(); ctx.strokeStyle=C.axis; ctx.setLineDash([5,5]); ctx.beginPath();
+  ctx.moveTo(padL,Y(1)); ctx.lineTo(padL+pw,Y(1)); ctx.stroke(); ctx.restore();
+  label(ctx,"1.0",padL-6,Y(1),C.muted,"right");
+  label(ctx,"0",padL-6,Y(0),C.faint,"right");
+  label(ctx,"час, с",padL+pw,h-6,C.faint,"right");
+  for(let s=0;s<=4;s++) label(ctx,String(s),X(s),h-6,C.faint,"center");
+  if(pid.wind){ ctx.save(); ctx.fillStyle="rgba(242,84,91,.07)"; ctx.fillRect(X(2),padT,pw*2/d.T,ph); ctx.restore();
+    label(ctx,"вітер",X(2)+6,padT+10,C.redB); }
+  const step=2;
+  const mk=(arr,sc)=>{ const p=[]; for(let k=0;k<d.N;k+=step) p.push([X(d.t[k]),Y(arr[k]*(sc||1))]); return p; };
+  ctx.save();
+  ctx.beginPath(); ctx.rect(padL,padT,pw,ph); ctx.clip();
+  polyline(ctx,mk(d.u,0.1),C.violet,1.5);
+  polyline(ctx,mk(d.sp),C.amber,2);
+  polyline(ctx,mk(d.x),C.cyanB,2.2);
+  ctx.restore();
+  // direct labels
+  label(ctx,"відповідь",X(d.T*0.96),Y(d.x[d.N-1])-10,C.cyanB,"right");
+}
+function pidMetrics(){
+  const d=pid.data;
+  $("mv-ov").innerHTML = d.ov.toFixed(1)+"<small> %</small>";
+  $("mv-st").innerHTML = (d.settle>=d.T-0.05? "∞" : d.settle.toFixed(2))+"<small> с</small>";
+  $("mv-ht").innerHTML = d.heat+"<small> %</small>";
+  $("met-ov").className = "metric "+(d.ov>25?"bad":d.ov>8?"warn":"ok");
+  $("met-st").className = "metric "+(d.settle>=d.T-0.05?"bad":d.settle>1.5?"warn":"ok");
+  $("met-ht").className = "metric "+(d.heat>50?"bad":d.heat>20?"warn":"ok");
+}
+function pidUpdate(){
+  pid.P=+$("rP").value; pid.I=+$("rI").value; pid.D=+$("rD").value; pid.noise=+$("rN").value;
+  $("oP").textContent=pid.P.toFixed(1); $("oI").textContent=pid.I.toFixed(1); $("oD").textContent=pid.D.toFixed(1);
+  $("oN").textContent=["нема","низький","низький","середній","середній","середній","високий","високий","високий","пекло","пекло"][pid.noise];
+  runPid(); drawPid(); pidMetrics();
+}
+["rP","rI","rD","rN"].forEach(id=>$(id).addEventListener("input",()=>{ clearPresetHl(); pidUpdate(); }));
+const PRESETS={ slug:[3,0.5,1,1], ideal:[9,3,4,1], ring:[34,2,0.5,1], dheat:[9,3,26,7] };
+function clearPresetHl(){ document.querySelectorAll("[data-preset]").forEach(b=>b.classList.remove("on")); }
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+  const [P,I,D,Nz]=PRESETS[b.dataset.preset];
+  $("rP").value=P; $("rI").value=I; $("rD").value=D; $("rN").value=Nz;
+  clearPresetHl(); b.classList.add("on"); pidUpdate();
+}));
+$("windbtn").addEventListener("click",()=>{
+  pid.wind=!pid.wind; $("windbtn").classList.toggle("on",pid.wind); pidUpdate();
+});
+// crosshair tooltip
+const pidcv=$("pidcv"), pidtip=$("pidtip");
+pidcv.addEventListener("pointermove",e=>{
+  const d=pid.data; if(!d) return;
+  const r=pidcv.getBoundingClientRect();
+  const frac=clamp((e.clientX-r.left-34)/(r.width-44),0,1);
+  const k=Math.round(frac*(d.N-1));
+  pidtip.style.display="block";
+  pidtip.style.left=Math.min(e.clientX-r.left+14, r.width-170)+"px";
+  pidtip.style.top=(e.clientY-r.top+10)+"px";
+  pidtip.innerHTML="t = <b>"+d.t[k].toFixed(2)+" с</b><br>setpoint <b>"+d.sp[k].toFixed(2)+
+    "</b><br>відповідь <b>"+d.x[k].toFixed(2)+"</b><br>PID out <b>"+d.u[k].toFixed(1)+"</b>";
+});
+pidcv.addEventListener("pointerleave",()=>pidtip.style.display="none");
+
+/* ================= MODULE 3: sensor fusion ================= */
+const fu = { t:0, gyroEst:0, fused:0, buf:[], vibe:false, pulse:0, pulseT:-10,
+  drift:3, alpha:0.98, seed:7 };
+const frnd=()=>{ fu.seed=(fu.seed*1664525+1013904223)>>>0; return (fu.seed/4294967296)*2-1; };
+$("rDrift").addEventListener("input",()=>{ fu.drift=+$("rDrift").value; $("oDrift").textContent=fu.drift+"°/с"; });
+$("rAlpha").addEventListener("input",()=>{ fu.alpha=+$("rAlpha").value; $("oAlpha").textContent=fu.alpha.toFixed(2); });
+$("vibebtn").addEventListener("click",()=>{ fu.vibe=!fu.vibe; $("vibebtn").classList.toggle("on",fu.vibe); });
+$("manbtn").addEventListener("click",()=>{ fu.pulseT=fu.t; fu.pulseSign = -(fu.pulseSign||-1); });
+
+function trueAngle(t){
+  let a = 22*Math.sin(0.6*t) + 9*Math.sin(1.7*t+1.3);
+  const dtp = t-fu.pulseT;
+  if(dtp>0 && dtp<2.4){ a += (fu.pulseSign||1)*38*Math.exp(-((dtp-0.8)**2)*2.2); }
+  return a;
+}
+function m3frame(dt){
+  fu.t += dt;
+  const th = trueAngle(fu.t), thPrev = trueAngle(fu.t-dt);
+  const rate = (th-thPrev)/dt;
+  const gyroRate = rate + fu.drift + frnd()*3;
+  fu.gyroEst += gyroRate*dt;
+  const accNoise = fu.vibe? 16 : 2.2;
+  const accEst = th + frnd()*accNoise;
+  fu.fused = fu.alpha*(fu.fused + gyroRate*dt) + (1-fu.alpha)*accEst;
+  fu.buf.push([th, fu.gyroEst, accEst, fu.fused]);
+  if(fu.buf.length>520) fu.buf.shift();
+  // draw
+  const {ctx,w,h} = fitCanvas($("fusecv"));
+  ctx.clearRect(0,0,w,h);
+  drawGrid(ctx,0,8,w,h-16,10,6);
+  const n=fu.buf.length; if(n<2) return;
+  const Y=v=>h/2 - clamp(v,-95,95)/95*(h/2-14);
+  const mk=j=>{ const p=[]; for(let i=0;i<n;i++) p.push([w*i/(519), Y(fu.buf[i][j])]); return p; };
+  polyline(ctx,mk(2),C.cyan,1.4);
+  polyline(ctx,mk(1),C.violet,2);
+  polyline(ctx,mk(3),C.greenB,2.2);
+  polyline(ctx,mk(0),C.muted,1.6,[5,5]);
+  label(ctx,"+90°",6,16,C.faint); label(ctx,"−90°",6,h-14,C.faint);
+  // live errors
+  const last=fu.buf[n-1];
+  $("e-gyro").textContent=(last[1]-last[0]).toFixed(1)+"°";
+  $("e-acc").textContent =(last[2]-last[0]).toFixed(1)+"°";
+  $("e-fus").textContent =(last[3]-last[0]).toFixed(1)+"°";
+}
+
+/* ================= MODULE 3b: EKF gate ================= */
+const ek = { t:0, est:0, v:15, gpsPts:[], spoofLeft:0, gate:true, lastGps:0, rejected:0, seed:99 };
+const ernd=()=>{ ek.seed=(ek.seed*1664525+1013904223)>>>0; return (ek.seed/4294967296)*2-1; };
+$("spoofbtn").addEventListener("click",()=>{ ek.spoofLeft=9; setStatus("warn","РЕБ: GPS підмінює координати…"); });
+$("gatebtn").addEventListener("click",()=>{
+  ek.gate=!ek.gate;
+  $("gatebtn").classList.toggle("on",ek.gate);
+  $("gatebtn").textContent = ek.gate? "Сторож увімкнено" : "Сторож ВИМКНЕНО";
+});
+function setStatus(kind,msg){
+  const el=$("ekfstatus"); el.className="chip "+(kind||"");
+  $("ekfmsg").textContent=msg;
+}
+function m3bframe(dt){
+  ek.t += dt;
+  const truePos = ek.t*ek.v;
+  if(ek.t - ek.lastGps > 0.45){
+    ek.lastGps = ek.t;
+    let z = truePos + ernd()*6, spoofed=false;
+    if(ek.spoofLeft>0){ z = truePos + 420; ek.spoofLeft--; spoofed=true;
+      if(ek.spoofLeft===0) setTimeout(()=>setStatus("good","EKF: джерело GPS знову здорове"),600); }
+    // filter
+    const pred = ek.est + ek.v*dt;
+    const innov = z - pred;
+    let used=true;
+    if(ek.gate && Math.abs(innov)>60){ used=false; ek.rejected++;
+      setStatus("warn","EKF: стрибок "+Math.round(Math.abs(innov))+" м за 0.45 с — неможливо. GPS відкинуто, іду на інерціалці");
+    } else if(!ek.gate && spoofed){
+      setStatus("warn","Наївний фільтр повірив GPS і «полетів у Перу»");
+    }
+    if(used) ek.est = pred + 0.35*innov; else ek.est = pred;
+    ek.gpsPts.push({t:ek.t, z, spoofed, used});
+    if(ek.gpsPts.length>44) ek.gpsPts.shift();
+  } else {
+    ek.est += ek.v*dt;
+  }
+  // draw
+  const {ctx,w,h} = fitCanvas($("ekfcv"));
+  ctx.clearRect(0,0,w,h);
+  drawGrid(ctx,0,8,w,h-16,10,4);
+  const t1=ek.t, t0=ek.t-18;
+  const X=t=> w*(t-t0)/(t1-t0);
+  const base = truePos;
+  const Y=p=> h*0.72 - (p-base)/520*(h*0.62) ;
+  // true path
+  polyline(ctx,[[X(t0),Y((t0)*ek.v)],[X(t1),Y(truePos)]],C.muted,1.6,[5,5]);
+  // estimate path (reconstruct from stored)
+  ek.estBuf = ek.estBuf||[];
+  ek.estBuf.push([ek.t, ek.est]); if(ek.estBuf.length>700) ek.estBuf.shift();
+  const ep=[]; for(const [tt,pp] of ek.estBuf){ if(tt>=t0) ep.push([X(tt),Y(pp)]); }
+  polyline(ctx,ep,C.greenB,2.2);
+  // gps dots
+  for(const g of ek.gpsPts){
+    if(g.t<t0) continue;
+    ctx.fillStyle = g.spoofed? C.red : C.amberB;
+    ctx.beginPath(); ctx.arc(X(g.t),Y(g.z), g.spoofed?4.5:3.5, 0, Math.PI*2); ctx.fill();
+    if(g.spoofed && !g.used){ ctx.strokeStyle=C.red; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.moveTo(X(g.t)-7,Y(g.z)-7); ctx.lineTo(X(g.t)+7,Y(g.z)+7);
+      ctx.moveTo(X(g.t)+7,Y(g.z)-7); ctx.lineTo(X(g.t)-7,Y(g.z)+7); ctx.stroke(); }
+  }
+  label(ctx,"позиція вздовж маршруту →",8,16,C.faint);
+  label(ctx,"рівень «Перу» · +420 м", 8, Y(truePos+420)+2, C.redB);
+}
+
+/* ================= MODULE 4: quiz ================= */
+const FW = {
+  bf:{name:"Betaflight", role:"мануальний FPV: 5–7 дюймів, акро, «те, що на руках»",
+    quote:"«Стокові слайдери зроблені для фрістайлу. А ми фристайлимо з трохи іншим сенсом.»",
+    why:"Тобі керувати руками, а не місіями. Бери масовий польотник, відкривай app.betaflight.com, пиши Blackbox з першого польоту — 90% відповідей, чому не летить, лежать у постаналізі."},
+  ap:{name:"ArduPilot", role:"автономні місії на будь-якому залізі + найглибша документація",
+    quote:"«ArduPilot — старий дід, якому код писали 10 літ. Велика база, дуже потужний у плані бібліотек.»",
+    why:"Тобі потрібні місії, стабілізація і повний контроль над ~1586 параметрами. Постав QuickTune (Lua) — «мана небесна», тюн за 3 хвилини. Тільки прочитай про EK3_* перед польотом, а не після."},
+  px4:{name:"PX4", role:"R&D, компаньйон-комп'ютери, ROS і нестандартні апарати",
+    quote:"«Марсохід можна зробити в PX4, ракету можна зробити в PX4.»",
+    why:"Ти йдеш у дороге залізо класу Cube/Pixhawk, машинний зір і симуляції. PX4 працює з периферією «як з агентами», дружить з ROS/ROS2 і дає задати чесну геометрію апарата."},
+  inav:{name:"INAV", role:"літачки та прості місії на дешевому залізі",
+    quote:"«Команда CleanFlight поділилася: Betaflight пішла у квади, INAV — у літачки. І в них це дуже успішно виходить.»",
+    why:"Крило, дальні маршрути, бюджетний польотник. Плюс логічний редактор: місії й перемикання VTX без жодного рядка коду."}
+};
+$("verdictbtn").addEventListener("click",()=>{
+  const score={bf:0,ap:0,px4:0,inav:0}; let answered=0;
+  for(let i=1;i<=6;i++){
+    const sel=document.querySelector('input[name=q'+i+']:checked');
+    if(!sel) continue;
+    answered++;
+    sel.value.split(",").forEach(pair=>{ const [k,v]=pair.split(":"); score[k]+=+v; });
+  }
+  if(answered<6){ $("quizhint").style.display="inline-flex"; return; }
+  $("quizhint").style.display="none";
+  const order=Object.keys(score).sort((a,b)=>score[b]-score[a]);
+  const win=order[0], f=FW[win];
+  $("vfw").textContent=f.name; $("vrole").textContent=f.role;
+  $("vquote").textContent=f.quote; $("vwhy").textContent=f.why;
+  const max=Math.max(...Object.values(score),1);
+  $("scorebars").innerHTML=order.map(k=>
+    '<div class="sb'+(k===win?' win':'')+'"><span>'+FW[k].name+'</span><span class="sbtrack"><i style="width:'+
+    Math.round(score[k]/max*100)+'%"></i></span><span class="sbv">'+score[k]+'</span></div>').join("");
+  $("verdict").classList.add("show");
+  $("verdict").scrollIntoView({behavior: reduceMotion?"auto":"smooth", block:"nearest"});
+});
+$("quizreset").addEventListener("click",()=>{
+  document.querySelectorAll("#quiz input[type=radio]").forEach(r=>r.checked=false);
+  $("verdict").classList.remove("show"); $("quizhint").style.display="none";
+});
+
+/* ================= main loop ================= */
+let last=performance.now(), m1Acc=0;
+function loop(now){
+  let dt=(now-last)/1000; last=now;
+  dt=clamp(dt,0.001,0.05);
+  m1frame(dt);
+  m3frame(dt);
+  m3bframe(dt);
+  requestAnimationFrame(loop);
+}
+addEventListener("resize",()=>{ pidUpdate(); });
+pidUpdate();
+setStatus("good","EKF: усі джерела здорові");
+requestAnimationFrame(loop);
+})();
+</script>
